@@ -108,6 +108,31 @@ body {
     font-weight: bold;
     color: var(--blue);
     border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ws-status {
+    font-size: 11px;
+    font-weight: normal;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.ws-status.online {
+    background: #e6f9ec;
+    color: #28a745;
+}
+
+.ws-status.connecting {
+    background: #fff5e6;
+    color: #d97706;
+}
+
+.ws-status.offline {
+    background: #fdecec;
+    color: #dc2626;
 }
 
 #search-box {
@@ -143,6 +168,23 @@ body {
     padding: 12px 14px 6px;
     font-size: 13px;
     color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.list-title.clickable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.list-title.clickable:hover {
+    color: var(--text);
+}
+
+.apply-arrow {
+    font-size: 12px;
+    color: var(--text-sub);
 }
 
 #friend-list .friend-item,
@@ -155,6 +197,97 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+}
+
+#friend-list .friend-item.active,
+#group-list .friend-item.active {
+    background: #dbeeff;
+}
+
+#apply-list .apply-item {
+    cursor: default;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    border-bottom: 1px solid #f2f2f5;
+}
+
+.apply-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.apply-msg {
+    font-size: 12px;
+    color: var(--text-sub);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.apply-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+}
+
+.apply-status-text {
+    font-size: 12px;
+    color: var(--text-sub);
+}
+
+.search-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.search-item-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.search-phone {
+    font-size: 12px;
+    color: var(--text-sub);
+}
+
+.search-apply-row {
+    display: flex;
+    gap: 6px;
+}
+
+.apply-msg-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    outline: none;
+    background: #fff;
+}
+
+.chat-unread {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #f04e4e;
+    color: #fff;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
 #friend-list .friend-item:hover,
@@ -226,6 +359,12 @@ body {
     line-height: 1;
 }
 
+#emoji-btn:disabled,
+#image-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 /* 图片按钮：圆形 + 号 */
 #image-btn {
     width: 28px;
@@ -241,6 +380,32 @@ body {
     align-items: center;
     justify-content: center;
     line-height: 1;
+    align-self: center;
+}
+
+/* 加载更多历史消息按钮 */
+.load-more-btn {
+    align-self: center;
+    padding: 5px 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--blue-dark);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.load-more-btn:hover:not(:disabled) {
+    background: #f0f7ff;
+}
+
+.load-more-btn:disabled {
+    color: var(--text-sub);
+    cursor: default;
+}
+
+.msg-text {
+    white-space: pre-wrap;
 }
 
 /* 图片消息 */
@@ -342,6 +507,7 @@ body {
 
 #input-box {
     display: flex;
+    align-items: center;
     padding: 12px 20px;
     gap: 10px;
     background: var(--sidebar);
@@ -357,7 +523,7 @@ body {
     outline: none;
 }
 
-#input-box button {
+#send-btn {
     padding: 10px 22px;
     background: var(--blue);
     color: #fff;
@@ -367,7 +533,7 @@ body {
     font-size: 15px;
 }
 
-#input-box button:disabled {
+#send-btn:disabled {
     background: #c9c9c9;
     cursor: not-allowed;
 }
@@ -541,7 +707,7 @@ body {
     z-index: 100;
 }
 
-#create-group-modal .profile-box input {
+#create-group-modal .profile-box #group-name-input {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--border);
@@ -551,12 +717,18 @@ body {
     outline: none;
 }
 
+.checkbox-member-item input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    flex-shrink: 0;
+}
+
 /* 群成员 */
 #chat-header-name {
     flex: 1;
 }
 
-#group-members-btn {
+.header-action {
     background: none;
     border: none;
     color: var(--blue);
@@ -565,9 +737,88 @@ body {
     padding: 0;
 }
 
+.header-action.danger {
+    color: #f04e4e;
+}
+
+.modal-subtitle {
+    margin-top: 14px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: var(--text-sub);
+}
+
+#create-group-friend-list {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #f0f0f0;
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+.checkbox-member-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    cursor: pointer;
+    border-bottom: 1px solid #f5f5f5;
+}
+
+.checkbox-member-item:last-child {
+    border-bottom: none;
+}
+
+.checkbox-member-item .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+}
+
+.checkbox-member-item .name {
+    font-size: 14px;
+    flex: 1;
+}
+
+.group-edit-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.group-name-edit-row {
+    display: flex;
+    gap: 8px;
+}
+
+.group-name-edit-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+}
+
+.danger-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    background: #f04e4e;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
 #group-members-list,
 #add-member-friend-list {
-    max-height: 300px;
+    max-height: 240px;
     overflow-y: auto;
 }
 
@@ -658,7 +909,7 @@ body {
         font-size: 16px;
     }
 
-    #input-box button,
+    #send-btn,
     #search-box button {
         padding: 12px 16px;
     }

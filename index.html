@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TuoIM 即时通讯</title>
-    <link rel="stylesheet" href="style.css?v=1">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
     <!-- 登录/注册页 -->
@@ -22,7 +22,10 @@
     <!-- 聊天页 -->
     <div id="chat-page" class="hidden">
         <aside id="sidebar">
-            <div class="sidebar-header">TuoIM</div>
+            <div class="sidebar-header">
+                <span>TuoIM</span>
+                <span id="ws-status" class="ws-status offline" title="未连接">离线</span>
+            </div>
             <div id="search-box">
                 <input id="search-input" placeholder="搜索手机号加好友">
                 <button id="search-btn">搜索</button>
@@ -32,22 +35,26 @@
             <div id="friend-list"></div>
             <div class="list-title">群聊 <button id="create-group-btn" class="add-btn">+ 建群</button></div>
             <div id="group-list"></div>
-            <div class="list-title" id="apply-list-title">申请列表 <span id="unread-badge"></span></div>
-            <div id="apply-list"></div>
+            <div class="list-title clickable" id="apply-list-title">
+                <span>申请列表 <span id="unread-badge" class="hidden"></span></span>
+                <span id="apply-arrow" class="apply-arrow">▸</span>
+            </div>
+            <div id="apply-list" class="hidden"></div>
             <div id="profile-btn">个人中心</div>
         </aside>
         <main id="chat-area">
             <div id="chat-header">
                 <button id="back-btn">← 返回</button>
-                <span id="chat-header-name">选择一个好友开始聊天</span>
-                <button id="group-members-btn" class="hidden">成员</button>
+                <span id="chat-header-name">选择一个好友或群聊开始聊天</span>
+                <button id="delete-friend-btn" class="header-action danger hidden">删除好友</button>
+                <button id="group-members-btn" class="header-action hidden">成员 / 设置</button>
             </div>
             <div id="message-list"></div>
             <div id="emoji-panel" class="hidden"></div>
             <div id="input-box">
-                <button id="emoji-btn" title="表情">😀</button>
-                <button id="image-btn" title="发送图片">+</button>
-                <input type="file" id="image-input" accept="image/*" class="hidden">
+                <button id="emoji-btn" title="表情" disabled>😀</button>
+                <button id="image-btn" title="发送图片" disabled>+</button>
+                <input type="file" id="image-input" accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp" class="hidden">
                 <input id="message-input" placeholder="输入消息..." disabled>
                 <button id="send-btn" disabled>发送</button>
             </div>
@@ -62,11 +69,11 @@
             <div class="edit-area">
                 <input id="edit-name" placeholder="修改昵称">
                 <select id="edit-sex">
-                    <option value="0">性别：未知</option>
+                    <option value="3">性别：未知</option>
                     <option value="1">性别：男</option>
                     <option value="2">性别：女</option>
                 </select>
-                <input type="file" id="avatar-input" accept="image/*" class="hidden">
+                <input type="file" id="avatar-input" accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp" class="hidden">
                 <button id="upload-avatar-btn">更换头像</button>
                 <button id="save-profile-btn">保存资料</button>
             </div>
@@ -82,6 +89,8 @@
         <div class="profile-box">
             <h3>创建群聊</h3>
             <input id="group-name-input" placeholder="群名称">
+            <div class="modal-subtitle">选择初始成员（可选）</div>
+            <div id="create-group-friend-list"></div>
             <div class="profile-actions">
                 <button id="confirm-create-group-btn">创建</button>
                 <button id="close-group-btn">取消</button>
@@ -89,14 +98,21 @@
         </div>
     </div>
 
-    <!-- 群成员弹窗 -->
+    <!-- 群成员与群设置弹窗 -->
     <div id="group-members-modal" class="hidden">
         <div class="profile-box">
-            <h3>群成员</h3>
+            <h3>群成员与设置</h3>
+            <div id="group-edit-area" class="group-edit-area hidden">
+                <div class="group-name-edit-row">
+                    <input id="edit-group-name-input" placeholder="修改群名称">
+                    <button id="save-group-name-btn" class="item-btn">保存群名</button>
+                </div>
+                <input type="file" id="group-avatar-input" accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp" class="hidden">
+                <button id="upload-group-avatar-btn">更换群头像</button>
+            </div>
             <div id="group-members-list"></div>
-            <button id="add-member-btn" class="hidden">+ 加人</button>
-            <input type="file" id="group-avatar-input" accept="image/*" class="hidden">
-            <button id="upload-group-avatar-btn" class="hidden">更换群头像</button>
+            <button id="add-member-btn" class="hidden">+ 邀请好友入群</button>
+            <button id="quit-group-btn" class="danger-btn hidden">退出群聊</button>
             <div class="profile-actions">
                 <button id="close-group-members-btn">关闭</button>
             </div>
@@ -114,6 +130,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=1"></script>
+    <script src="app.js?v=2"></script>
 </body>
 </html>

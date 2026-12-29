@@ -59,6 +59,9 @@ server {
     location /api/ {
         proxy_pass http://127.0.0.1:8080;
     }
+    location /upload/ {
+        proxy_pass http://127.0.0.1:8080;
+    }
     location /ws {
         proxy_pass http://127.0.0.1:8081;
         proxy_http_version 1.1;
