@@ -5,11 +5,11 @@
 }
 
 :root {
-    --blue: #2aabee;       /* Telegram 蓝 */
+    --blue: #2aabee;
     --blue-dark: #0088cc;
-    --bg: #e7ebf0;         /* 浅蓝灰背景 */
+    --bg: #e7ebf0;
     --sidebar: #ffffff;
-    --bubble-blue: #2aabee; /* 自己的气泡 */
+    --bubble-blue: #2aabee;
     --text: #1c1c1e;
     --text-sub: #8e8e93;
     --border: #d9d9de;
@@ -26,7 +26,6 @@ body {
     display: none !important;
 }
 
-/* ===== 登录页 ===== */
 #auth-page {
     height: 100vh;
     display: flex;
@@ -87,7 +86,6 @@ body {
     text-decoration: none;
 }
 
-/* ===== 聊天页布局 ===== */
 #chat-page {
     display: flex;
     height: 100vh;
@@ -296,7 +294,6 @@ body {
     background: var(--bg);
 }
 
-/* 头像 */
 .avatar {
     width: 38px;
     height: 38px;
@@ -349,7 +346,6 @@ body {
     position: relative;
 }
 
-/* Emoji */
 #emoji-btn {
     background: none;
     border: none;
@@ -365,7 +361,6 @@ body {
     cursor: not-allowed;
 }
 
-/* 图片按钮：圆形 + 号 */
 #image-btn {
     width: 28px;
     height: 28px;
@@ -383,7 +378,6 @@ body {
     align-self: center;
 }
 
-/* 加载更多历史消息按钮 */
 .load-more-btn {
     align-self: center;
     padding: 5px 14px;
@@ -408,7 +402,6 @@ body {
     white-space: pre-wrap;
 }
 
-/* 图片消息 */
 .msg-image {
     max-width: 200px;
     max-height: 200px;
@@ -547,7 +540,6 @@ body {
     font-size: 11px;
 }
 
-/* ===== 个人中心 ===== */
 #profile-btn {
     margin-top: auto;
     padding: 14px;
@@ -619,7 +611,6 @@ body {
     color: var(--text);
 }
 
-/* 在线状态点 */
 .status-dot {
     display: inline-block;
     width: 8px;
@@ -636,7 +627,6 @@ body {
     background: #c9c9c9;
 }
 
-/* 资料编辑 */
 .edit-area {
     display: flex;
     flex-direction: column;
@@ -663,7 +653,6 @@ body {
     font-size: 14px;
 }
 
-/* ===== 群聊 ===== */
 .add-btn {
     float: right;
     background: var(--blue);
@@ -723,7 +712,6 @@ body {
     flex-shrink: 0;
 }
 
-/* 群成员 */
 #chat-header-name {
     flex: 1;
 }
@@ -834,7 +822,6 @@ body {
     flex: 1;
 }
 
-/* 个人中心头像 */
 .profile-avatar {
     display: flex;
     justify-content: center;
@@ -866,7 +853,6 @@ body {
     font-size: 14px;
 }
 
-/* 在线状态文字 */
 .status-text {
     font-size: 12px;
     margin-left: 8px;
@@ -880,7 +866,7 @@ body {
     color: #b2b2b2;
 }
 
-/* ===== 移动端适配 ===== */
+/* 小屏幕上，联系人和聊天窗口分开显示。 */
 @media (max-width: 768px) {
     #back-btn {
         display: inline-block;

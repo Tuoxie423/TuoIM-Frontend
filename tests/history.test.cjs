@@ -34,7 +34,7 @@ test('重连后按最新页尾继续分页，从缓存 1–20 和最新 41–60 
     await app.run('ws.onclose(); connectWS(); ws.onopen();');
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(await app.run("return historyState['friend:7'].cursor;"), '41');
-    assert.equal(app.dom['message-list'].children.length, 21); // 20 条 + 分页按钮
+    assert.equal(app.dom['message-list'].children.length, 21); // 还要算上翻页按钮。
     await app.run('await loadMoreHistory(); await loadMoreHistory();');
     assert.deepEqual(cursors, [null, null, '41', '21']);
     const ids = await app.run("return messages['friend:7'].map(m => m.id);");

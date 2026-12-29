@@ -1,4 +1,3 @@
-// 在独立的 JS 上下文里运行实际页面脚本，不接触真实服务器、本地存储或计时器。
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
@@ -46,7 +45,7 @@ function makeApp(handler) {
                 body: typeof body === 'string' ? JSON.parse(body) : body,
             };
             calls.push(call);
-            // 即使已取消，也允许模拟已在传输途中的旧响应到达。
+            // 故意让取消的请求也能返回，模拟换号后才收到旧数据。
             const result = await handler(call);
             return { status: result.status || 200, json: async () => result };
         },

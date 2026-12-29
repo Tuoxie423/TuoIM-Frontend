@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * 前端静态服务器，带 no-cache 头，改代码后浏览器不会缓存旧版本。
- *
- * 用法：node serve.js
- */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -28,13 +23,12 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  // 去掉 query 和 URL 编码，得到真实文件路径
   let pathname = decodeURIComponent(req.url.split('?')[0]);
   if (pathname === '/') pathname = '/index.html';
 
   const filePath = path.join(ROOT, pathname);
 
-  // 防目录穿越
+  // 只允许读取当前目录下的文件。
   if (!filePath.startsWith(ROOT + path.sep)) {
     res.writeHead(403);
     res.end('Forbidden');
@@ -51,7 +45,6 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(filePath).toLowerCase();
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      // 关键：禁用缓存，让浏览器每次都用最新文件
       'Cache-Control': 'no-store, no-cache, must-revalidate',
     });
     res.end(data);

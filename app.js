@@ -1,4 +1,4 @@
-// ===== 配置（兼容本地 serve.js 调试与生产 Nginx 同源反代） =====
+// 本地调试直接连后端，部署后走当前站点。
 const IS_LOCAL_DEV = location.protocol === 'file:' || location.port === '8000';
 const HOST = location.protocol === 'file:' ? 'localhost' : location.hostname;
 const API_ORIGIN = IS_LOCAL_DEV ? `http://${HOST}:8080` : location.origin;
@@ -8,13 +8,12 @@ const WS = IS_LOCAL_DEV
     : `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
 
 const HISTORY_PAGE_SIZE = 20;
-const MAX_UPLOAD_SIZE = 5 * 1024 * 1024; // 5MB（与后端一致）
+const MAX_UPLOAD_SIZE = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
 
-// ===== 全局状态 =====
 let token = localStorage.getItem('token') || '';
-let currentUser = null;   // 当前登录用户资料
-let session = new AbortController(); // 换号时取消请求，旧会话的异步任务不得回写
+let currentUser = null;
+let session = new AbortController();
 let ws = null;
 let heartbeatTimer = null;
 let reconnectTimer = null;
@@ -22,23 +21,22 @@ let pollTimer = null;
 let reconnectAttempts = 0;
 let manualClose = false;
 
-let currentChat = null;   // 当前聊天对象 { type: 'friend'|'group', id, name, roomID? }
-let friends = [];         // 好友列表
-let groups = [];          // 群列表
-let messages = {};        // 消息缓存，key: `${type}:${id}` -> Message[]
-let historyState = {};    // 历史分页状态，key -> { roomID, cursor, hasMore, loading }
-let unreadChats = {};     // 会话未读计数，key -> number
-let roomMap = {};         // room_id -> { type, id, name }（用于收消息时关联）
-let userMap = {};         // uid -> name（用于群聊显示发送者昵称）
+let currentChat = null;
+let friends = [];
+let groups = [];
+let messages = {};
+let historyState = {};
+let unreadChats = {};
+let roomMap = {};
+let userMap = {};
 let drafts = {};
-const roomLookups = new Map(); // 同一房间的离线消息共用一次核验
+const roomLookups = new Map();
 
-let groupSettings = null; // 绑定打开弹窗时的聊天对象和成员
+let groupSettings = null;
 let refreshingGroupsPromise = null;
 let refreshingFriendsPromise = null;
 let authExpiredHandling = false;
 
-// ===== DOM & 工具函数 =====
 const $ = (id) => document.getElementById(id);
 
 function escapeHTML(str) {
@@ -69,7 +67,7 @@ function avatarHTML(avatar, name) {
     return `<span class="avatar avatar-default">${initial}</span>`;
 }
 
-// 比较两个雪花 ID（字符串形式，避免 JS Number 精度丢失）
+// 消息 ID 转成数字会丢精度，先比长度，再按字符串比较。
 function compareMessageID(a, b) {
     const idA = String(a?.id || '');
     const idB = String(b?.id || '');
@@ -84,7 +82,6 @@ function compareMessageID(a, b) {
     return tA - tB;
 }
 
-// 安全解析当前用户 UID（优先读已加载的用户信息，回退 Base64URL 解码 JWT）
 function myUID() {
     if (currentUser && currentUser.ID) return Number(currentUser.ID);
     try {
@@ -115,7 +112,7 @@ function setWSStatus(state) {
     }
 }
 
-// 退出或重新登录后返回 null，调用方直接结束，不弹错、不继续下一步请求。
+// 退出或换号后，旧请求会返回 null，别再用它更新页面。
 async function api(path, method = 'GET', body = null, options = {}) {
     const { signal } = session;
     const isUpload = body instanceof FormData;
@@ -159,7 +156,6 @@ function handleAuthExpired(msg) {
     authExpiredHandling = false;
 }
 
-// ===== 登录 / 注册 =====
 let isRegister = false;
 
 $('toggle-auth').addEventListener('click', (e) => {
@@ -214,7 +210,6 @@ $('auth-btn').addEventListener('click', submitAuth);
     });
 });
 
-// ===== 聊天区状态重置 =====
 function resetChatArea() {
     currentChat = null;
     closeGroupSettings();
@@ -284,7 +279,6 @@ function resetSession() {
     resetChatArea();
 }
 
-// ===== 进入聊天页 =====
 async function enterChat() {
     resetSession();
     const { signal } = session;
@@ -295,16 +289,14 @@ async function enterChat() {
         userMap[Number(currentUser.ID)] = currentUser.name || `用户${currentUser.ID}`;
     }
 
-    // 先加载好友列表、群列表和未读好友申请数（不调 applyList，以免把未读申请直接标记为已读）
     await Promise.all([loadFriends(), loadGroups(), loadUnreadApplyNum()]);
     if (signal.aborted) return;
 
-    // 基础列表就绪后再连 WebSocket，确保离线补推的群聊/单聊消息能正确归档
+    // 先加载好友和群列表，免得把离线消息放错会话。
     manualClose = false;
     reconnectAttempts = 0;
     connectWS();
 
-    // 低频轮询：刷新好友在线状态与未读好友申请数（unreadNum 为只读接口，不会误标已读）
     pollTimer = setInterval(() => {
         if (signal.aborted || !token) return;
         loadUnreadApplyNum();
@@ -321,7 +313,6 @@ function stopTimers() {
     pollTimer = null;
 }
 
-// ===== WebSocket（含心跳与断线自动重连） =====
 function closeSocket() {
     if (!ws) return;
     const oldWs = ws;
@@ -403,8 +394,7 @@ function scheduleReconnect() {
     }, delay);
 }
 
-// 推送没有房间类型。退群前的离线消息也可能补推，不能仅凭发送人推断是私聊。
-// null 表示确定不归档，undefined 表示查询暂时失败，可重试。
+// 返回 null 就跳过，返回 undefined 可以再试一次。
 async function lookupRoom(msg) {
     const { signal } = session;
     const refreshed = await loadGroups();
@@ -423,7 +413,7 @@ async function lookupRoom(msg) {
     const friend = friends.find((f) => Number(f.uid) === fromUID);
     if (!friend) return null;
 
-    // 先用只读接口确认仍可访问，防止已退群的消息触发创建空的单聊房间。
+    // 先确认还能看这个房间，别把旧群消息当成私聊。
     const access = await api(`/chat/history?room_id=${encodeURIComponent(msg.room_id)}&limit=1`);
     if (signal.aborted || !access || access.code === 400) return null;
     if (access.code !== 0) return undefined;
@@ -458,7 +448,6 @@ function resolveRoomInfo(msg) {
     return roomLookups.get(id);
 }
 
-// 追加单条消息并按雪花 id 去重、按时间/id 有序合并
 function appendMessage(key, msg) {
     if (!messages[key]) messages[key] = [];
     const list = messages[key];
@@ -471,7 +460,6 @@ function appendMessage(key, msg) {
     return true;
 }
 
-// 批量合并历史消息并按雪花 id 去重
 function mergeMessages(key, incoming) {
     if (!messages[key]) messages[key] = [];
     const existing = messages[key];
@@ -485,7 +473,6 @@ function mergeMessages(key, incoming) {
     existing.sort(compareMessageID);
 }
 
-// 收到新消息（实时推送或上线补推离线消息）
 async function onReceive(msg) {
     if (!msg || !msg.room_id) return;
     const { signal } = session;
@@ -510,7 +497,6 @@ async function onReceive(msg) {
     }
 }
 
-// ===== 好友 =====
 async function loadFriends() {
     if (refreshingFriendsPromise) return refreshingFriendsPromise;
     const { signal } = session;
@@ -560,7 +546,6 @@ function renderFriends() {
     });
 }
 
-// 删除好友
 $('delete-friend-btn').addEventListener('click', deleteCurrentFriend);
 
 async function deleteCurrentFriend() {
@@ -584,7 +569,6 @@ async function deleteCurrentFriend() {
     }
 }
 
-// ===== 群聊 =====
 async function loadGroups() {
     if (refreshingGroupsPromise) return refreshingGroupsPromise;
     const { signal } = session;
@@ -639,7 +623,6 @@ async function openGroupChat(group) {
     $('delete-friend-btn').classList.add('hidden');
     $('group-members-btn').classList.remove('hidden');
 
-    // 加载群成员（填充昵称映射）
     const membersData = await api(`/group/members?room_id=${encodeURIComponent(group.room_id)}`);
     if (!membersData || currentChat !== chat) return;
     if (membersData.code === 0) {
@@ -651,7 +634,6 @@ async function openGroupChat(group) {
     await loadInitialHistory(chatKey(chat), group.room_id);
 }
 
-// ===== 搜索 + 申请好友 =====
 $('search-btn').addEventListener('click', searchUser);
 $('search-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') searchUser();
@@ -713,7 +695,6 @@ async function applyFriend(uid, msg) {
     }
 }
 
-// ===== 好友申请阅读状态与列表 =====
 function updateUnreadBadge(num) {
     const badge = $('unread-badge');
     const count = Number(num) || 0;
@@ -726,7 +707,6 @@ function updateUnreadBadge(num) {
     }
 }
 
-// 仅查询未读申请数（不触发后端标记已读）
 async function loadUnreadApplyNum() {
     const data = await api('/friend/unreadNum');
     if (data?.code === 0) {
@@ -734,7 +714,7 @@ async function loadUnreadApplyNum() {
     }
 }
 
-// 点击「申请列表」展开时再拉取列表，由后端统一将未读标为已读
+// 打开列表会把申请标为已读，平时只查未读数。
 $('apply-list-title').addEventListener('click', () => {
     const box = $('apply-list');
     const willOpen = box.classList.contains('hidden');
@@ -749,7 +729,6 @@ async function loadApplyList() {
     const data = await api('/friend/applyList');
     if (data?.code !== 0) return;
 
-    // 后端 GetApplyList 已将当前所有未读申请标为已读，同步清零未读角标
     updateUnreadBadge(0);
 
     const list = data.data || [];
@@ -815,7 +794,6 @@ async function handleApply(applyUID, agree) {
     }
 }
 
-// ===== 单聊 & 历史消息游标分页 =====
 async function openChat(friend) {
     const chat = {
         type: 'friend',
@@ -829,7 +807,6 @@ async function openChat(friend) {
     $('delete-friend-btn').classList.remove('hidden');
     $('group-members-btn').classList.add('hidden');
 
-    // ① 获取/创建房间，拿到 room_id
     const roomData = await api('/room/get_or_create', 'POST', { to_user_id: friend.uid });
     if (!roomData || currentChat !== chat) return;
 
@@ -844,13 +821,13 @@ async function openChat(friend) {
     }
 }
 
-// 后端按 ID 倒序返回。游标跟随已拉取的连续页，不能取混有旧缓存或推送的全局最小值。
+// 翻页要从上一页的最后一条接着查，用缓存里最早的消息会跳页。
 function mergeHistoryPage(key, state, data, initial) {
     const page = (data.list || []).filter((m) => m.room_id === state.roomID);
     mergeMessages(key, page);
     const overlaps = initial && state.newest && page.some((m) => m.id === state.newest);
     if (initial) state.newest = page[0]?.id;
-    if (overlaps && data.has_more) return; // 刷新页与上次首页相交，已加载的更早页仍连续
+    if (overlaps && data.has_more) return;
     state.cursor = String(page[page.length - 1]?.id || '');
     state.hasMore = Boolean(data.has_more && state.cursor);
 }
@@ -916,7 +893,6 @@ function renderMessages(options = {}) {
     const key = chatKey(currentChat);
     const state = historyState[key];
 
-    // 顶部游标分页加载更多按钮
     if (state && state.hasMore) {
         const loadMoreBtn = document.createElement('button');
         loadMoreBtn.className = 'load-more-btn';
@@ -930,7 +906,7 @@ function renderMessages(options = {}) {
     const uid = myUID();
     msgs.forEach((m) => {
         if (currentChat.roomID && m.room_id !== currentChat.roomID) return;
-        // 缺口补齐之前，避免把旧缓存直接拼在最新一页之前。
+        // 中间还有消息没加载，先不显示更早的缓存。
         if (state?.hasMore && compareMessageID(m, { id: state.cursor }) < 0) return;
         const mine = Number(m.from_user_id) === uid;
         const div = document.createElement('div');
@@ -974,7 +950,6 @@ function renderMessages(options = {}) {
     }
 }
 
-// ===== 发送文本消息 =====
 $('send-btn').addEventListener('click', sendMessage);
 $('message-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') sendMessage();
@@ -1013,7 +988,6 @@ async function sendChatMessage(chat, content, type) {
     if (active) renderMessages({ scrollToBottom: true });
 }
 
-// ===== 建群（支持勾选初始成员） =====
 $('create-group-btn').addEventListener('click', () => {
     $('group-name-input').value = '';
     renderCreateGroupFriends();
@@ -1063,7 +1037,6 @@ async function createGroup() {
     }
 }
 
-// ===== 个人中心 =====
 $('profile-btn').addEventListener('click', openProfile);
 $('close-profile-btn').addEventListener('click', closeProfile);
 $('logout-btn').addEventListener('click', logout);
@@ -1133,12 +1106,10 @@ function logout() {
     $('password-input').value = '';
 }
 
-// ===== 返回（移动端） =====
 $('back-btn').addEventListener('click', () => {
     $('chat-page').classList.remove('show-chat');
 });
 
-// ===== Emoji 表情 =====
 const EMOJIS = ['😀','😁','😂','🤣','😊','😍','😘','😜','🤔','😎','😭','😅','😳','🙄','😴','🥰','😇','🤗','🤩','🥳','😡','🤬','👍','👎','🙏','👏','💪','🤝','❤️','🎉','🎂','🌹','☕','🍺','🐶','🐱','🔥','✨','🌙','☀️'];
 
 function renderEmojiPanel() {
@@ -1179,7 +1150,6 @@ document.addEventListener('click', (e) => {
 
 renderEmojiPanel();
 
-// ===== 图片消息 =====
 $('image-btn').addEventListener('click', () => {
     if (!currentChat) return;
     $('image-input').click();
@@ -1187,7 +1157,7 @@ $('image-btn').addEventListener('click', () => {
 
 $('image-input').addEventListener('change', async (e) => {
     const file = e.target.files[0];
-    e.target.value = ''; // 清空，允许重复选同一张图
+    e.target.value = ''; // 清空后再选同一张图也能触发上传。
     const chat = currentChat;
     const { signal } = session;
     if (!file || !chat) return;
@@ -1196,7 +1166,6 @@ $('image-input').addEventListener('change', async (e) => {
     if (url && !signal.aborted) await sendChatMessage(chat, url, 2);
 });
 
-// ===== 群成员与群设置管理 =====
 $('group-members-btn').addEventListener('click', openGroupMembers);
 $('close-group-members-btn').addEventListener('click', closeGroupSettings);
 $('add-member-btn').addEventListener('click', openAddMember);
@@ -1245,7 +1214,6 @@ async function openGroupMembers() {
     $('group-edit-area').classList.toggle('hidden', !canManage);
     $('add-member-btn').classList.toggle('hidden', !canManage);
     $('edit-group-name-input').value = settings.chat.name || '';
-    // 后端规定群主不能退群，仅普通成员和管理员显示退群按钮
     $('quit-group-btn').classList.toggle('hidden', !(role === 2 || role === 3));
 
     $('group-members-modal').classList.remove('hidden');
@@ -1266,7 +1234,6 @@ function renderGroupMembers(members, settings, role) {
             <span class="name">${escapeHTML(name)}${roleName ? ` <small>(${roleName})</small>` : ''}</span>
         `;
 
-        // 与后端严格对齐：群主可踢除群主外所有人，管理员只能踢普通成员（role === 3）
         const canKick = Number(m.uid) !== uid && (
             (role === 1 && m.role !== 1) ||
             (role === 2 && m.role === 3)
@@ -1378,7 +1345,6 @@ async function addMember(settings, targetUID) {
     }
 }
 
-// ===== 头像与通用文件上传 =====
 $('upload-avatar-btn').addEventListener('click', () => $('avatar-input').click());
 
 $('avatar-input').addEventListener('change', async (e) => {
@@ -1439,7 +1405,6 @@ async function uploadFile(file) {
     return null;
 }
 
-// ===== 启动 =====
 (async function init() {
     if (token) {
         $('auth-btn').disabled = true;
